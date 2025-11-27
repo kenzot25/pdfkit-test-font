@@ -5,7 +5,7 @@ node_modules
 examples
 tests
 docs
-lib
-rollup.config.js
 .eslintrc.js
+*.md
+!VERCEL_DEPLOY.md
 
