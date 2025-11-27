@@ -11,3 +11,5 @@ package-lock.json
 /examples/browserify/bundle.js
 index.html
 /.yarn/install-state.gz
+.vercel
+.env*.local
