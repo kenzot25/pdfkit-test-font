@@ -4,48 +4,347 @@
   <meta charset="UTF-8">
   <title>PDFKit Font Tester</title>
   <style>
-    body { font-family: Arial; padding: 20px; max-width: 1200px; margin: 0 auto; }
-    .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
-    input[type="file"] { margin: 10px 0; }
-    select, input, textarea { padding: 5px; margin: 5px; }
-    button { padding: 10px 20px; margin: 5px; cursor: pointer; }
-    #log { background: #1e1e1e; color: #d4d4d4; padding: 10px; height: 500px; overflow-y: auto; font-family: monospace; font-size: 12px; }
-    .error { color: #e57373; }
-    .success { color: #81c784; }
-    .info { color: #90caf9; }
-    iframe { width: 100%; height: 600px; border: 1px solid #ddd; margin-top: 10px; }
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 0;
+      margin: 0;
+      background: #f5f5f5;
+      min-height: 100vh;
+      color: #1a1a1a;
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 30px 20px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .header {
+      grid-column: 1 / -1;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      color: #1a1a1a;
+      margin: 0 0 10px 0;
+      font-size: 2.5em;
+      font-weight: 700;
+    }
+
+    .section {
+      padding: 20px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #e0e0e0;
+      transition: all 0.2s ease;
+    }
+
+    .section:hover {
+      border-color: #b0b0b0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+
+    .section.compact {
+      padding: 16px;
+    }
+
+    .section h3 {
+      margin: 0 0 16px 0;
+      color: #1a1a1a;
+      font-size: 1.2em;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="file"] {
+      margin: 8px 0;
+      padding: 12px;
+      border: 2px dashed #b0b0b0;
+      border-radius: 6px;
+      background: #fafafa;
+      width: 100%;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: #1a1a1a;
+      font-size: 13px;
+    }
+
+    input[type="file"]:hover {
+      background: #f0f0f0;
+      border-color: #808080;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      padding: 10px 12px;
+      margin: 6px 0;
+      border: 1px solid #d0d0d0;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: all 0.2s ease;
+      background: white;
+      color: #1a1a1a;
+      width: 100%;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: #1a1a1a;
+      box-shadow: 0 0 0 2px rgba(26, 26, 26, 0.1);
+    }
+
+    textarea {
+      padding: 12px;
+      margin: 6px 0;
+      border: 1px solid #d0d0d0;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      transition: all 0.2s ease;
+      width: 100%;
+      background: white;
+      color: #1a1a1a;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #1a1a1a;
+      box-shadow: 0 0 0 2px rgba(26, 26, 26, 0.1);
+    }
+
+    button {
+      padding: 10px 16px;
+      margin: 4px;
+      cursor: pointer;
+      border: 1px solid #1a1a1a;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      background: #1a1a1a;
+      color: white;
+    }
+
+    button:hover {
+      background: #333;
+      border-color: #333;
+    }
+
+    button:active {
+      background: #000;
+    }
+
+    button:disabled {
+      background: #d0d0d0;
+      color: #808080;
+      border-color: #d0d0d0;
+      cursor: not-allowed;
+    }
+
+    #log {
+      background: #1a1a1a;
+      color: #e0e0e0;
+      padding: 14px;
+      height: 500px;
+      overflow-y: auto;
+      font-family: 'Courier New', 'Consolas', monospace;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid #d0d0d0;
+    }
+
+    #log::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #log::-webkit-scrollbar-track {
+      background: #2a2a2a;
+      border-radius: 4px;
+    }
+
+    #log::-webkit-scrollbar-thumb {
+      background: #666;
+      border-radius: 4px;
+    }
+
+    #log::-webkit-scrollbar-thumb:hover {
+      background: #808080;
+    }
+
+    .error { color: #ff6b6b; }
+    .success { color: #51cf66; }
+    .info { color: #74c0fc; }
+    .warning { color: #ffd43b; }
+
+    iframe {
+      width: 100%;
+      height: 600px;
+      border: 1px solid #d0d0d0;
+      border-radius: 6px;
+      margin-top: 10px;
+      background: white;
+    }
+
+    #fontList {
+      margin-top: 12px;
+      padding: 10px;
+      background: #fafafa;
+      border-radius: 6px;
+      min-height: 50px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .font-item {
+      padding: 10px;
+      margin: 6px 0;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .font-item:hover {
+      border-color: #808080;
+      background: #f5f5f5;
+    }
+
+    label {
+      display: block;
+      margin: 10px 0 5px 0;
+      font-weight: 500;
+      color: #1a1a1a;
+      font-size: 13px;
+    }
+
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .input-group {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      margin: 12px 0;
+      align-items: center;
+    }
+
+    .input-group label {
+      margin: 0;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .input-group input {
+      margin: 0;
+    }
+
+    code {
+      background: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+      color: #1a1a1a;
+      border: 1px solid #d0d0d0;
+    }
+
+    p {
+      color: #666;
+      line-height: 1.5;
+      font-size: 13px;
+      margin: 0 0 12px 0;
+    }
+
+    @media (max-width: 1200px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .input-group {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>PDFKit Font Tester</h1>
-  
-  <div class="section">
-    <h3>Upload Font</h3>
-    <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2,.ttc,.dfont">
-    <div id="fontList"></div>
-  </div>
+  <div class="container">
+    <div class="header">
+      <h1>PDFKit Font Tester</h1>
+    </div>
+    
+    <div class="section compact" style="grid-column: 1 / 2;">
+      <h3>📁 Upload Font</h3>
+      <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2,.ttc,.dfont">
+      <div id="fontList"></div>
+    </div>
 
-  <div class="section">
-    <h3>Test</h3>
-    <select id="fontSelect">
-      <option value="Helvetica">Helvetica</option>
-    </select>
-    <input type="number" id="fontSize" value="25" placeholder="Size">
-    <textarea id="testText" placeholder="Test text" rows="3" style="width: 300px;">Hello World! Test font rendering.</textarea>
-    <br>
-    <button onclick="generatePDF()">Generate PDF</button>
-    <button onclick="testMetrics()">Test Metrics</button>
-  </div>
+    <div class="section compact" style="grid-column: 2 / 3;">
+      <h3>🧪 Test Font</h3>
+      <label>Select Font</label>
+      <select id="fontSelect">
+        <option value="Helvetica">Helvetica</option>
+      </select>
+      
+      <label>Font Size</label>
+      <input type="number" id="fontSize" value="25" placeholder="Size" min="8" max="200">
+      
+      <label>Test Text</label>
+      <textarea id="testText" placeholder="Test text" rows="3">Hello World! Test font rendering.</textarea>
+      
+      <div class="button-group">
+        <button onclick="generatePDF()">Generate PDF</button>
+        <button onclick="testMetrics()">Test Metrics</button>
+      </div>
+    </div>
 
-  <div class="section">
-    <h3>Log</h3>
-    <div id="log"></div>
-    <button onclick="clearLog()">Clear</button>
-  </div>
+    <div class="section compact" style="grid-column: 3 / 5;">
+      <h3>🔧 Fix Font Metrics</h3>
+      <p>
+        Edit <code>numberOfHMetrics</code> in the <code>hhea</code> table to fix font metrics errors.
+      </p>
+      
+      <div class="button-group">
+        <button onclick="getNumberOfHMetrics()">Get Value</button>
+        <button onclick="fixNumberOfHMetrics()">Auto-Fix</button>
+        <button onclick="diagnoseFont()">Diagnose</button>
+      </div>
+      
+      <div class="input-group">
+        <label>Set Value</label>
+        <input type="number" id="numberOfHMetricsInput" placeholder="Enter value" min="0">
+        <button onclick="setNumberOfHMetrics()">Set</button>
+      </div>
+    </div>
 
-  <div class="section">
-    <h3>Preview</h3>
-    <iframe id="preview"></iframe>
+    <div class="section" style="grid-column: 1 / 3;">
+      <h3>📋 Log</h3>
+      <div id="log"></div>
+      <div style="margin-top: 10px;">
+        <button onclick="clearLog()" style="background: #1a1a1a;">Clear Log</button>
+      </div>
+    </div>
+
+    <div class="section" style="grid-column: 3 / 5;">
+      <h3>👁️ PDF Preview</h3>
+      <iframe id="preview"></iframe>
+    </div>
   </div>
 
   <script>
@@ -180,15 +479,58 @@
 
     function updateSelect() {
       const select = document.getElementById('fontSelect');
+      const fontList = document.getElementById('fontList');
       const current = select.value;
-      select.innerHTML = '<option value="Helvetica">Helvetica</option>';
+      
+      // Update dropdown
+      select.innerHTML = '<option value="Helvetica">Helvetica (Standard)</option>';
       fonts.forEach((f, name) => {
         const opt = document.createElement('option');
         opt.value = name;
-        opt.textContent = name;
+        opt.textContent = `${name} (Uploaded)`;
         select.appendChild(opt);
       });
       select.value = current;
+      
+      // Update font list display
+      if (fonts.size === 0) {
+        fontList.innerHTML = '<p style="text-align: center; color: #808080; padding: 15px; margin: 0; font-size: 12px;">No fonts uploaded yet</p>';
+      } else {
+        fontList.innerHTML = '';
+        fonts.forEach((f, name) => {
+          const item = document.createElement('div');
+          item.className = 'font-item';
+          item.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="color: #1a1a1a; font-size: 13px;">${name}</strong>
+                <div style="font-size: 11px; color: #808080; margin-top: 2px;">
+                  ${(f.data.length / 1024).toFixed(2)} KB
+                </div>
+              </div>
+              <button onclick="removeFont('${name}'); event.stopPropagation();" 
+                      style="background: #1a1a1a; padding: 4px 10px; font-size: 11px; margin: 0; color: white; border: none;">
+                Remove
+              </button>
+            </div>
+          `;
+          item.onclick = () => {
+            document.getElementById('fontSelect').value = name;
+            log(`Selected font: ${name}`, 'info');
+          };
+          fontList.appendChild(item);
+        });
+      }
+    }
+
+    function removeFont(name) {
+      fonts.delete(name);
+      const select = document.getElementById('fontSelect');
+      if (select.value === name) {
+        select.value = 'Helvetica';
+      }
+      updateSelect();
+      log(`Removed font: ${name}`, 'info');
     }
 
     function generatePDF() {
@@ -444,6 +786,499 @@
           log(`Full stack trace:`, 'error');
           err.stack.split('\n').forEach(line => log(`  ${line.trim()}`, 'error'));
         }
+      }
+    }
+
+    // Font metrics editing functions
+    function getNumberOfHMetrics() {
+      const fontName = document.getElementById('fontSelect').value;
+      if (!fonts.has(fontName)) {
+        log('Select an uploaded font first', 'error');
+        return;
+      }
+
+      try {
+        const font = fonts.get(fontName);
+        log(`Getting numberOfHMetrics for: ${fontName}`, 'info');
+        
+        const data = new Uint8Array(font.data);
+        
+        // Try direct file parsing first (works even with corrupted fonts)
+        try {
+          const hheaOffset = findHheaTableOffset(data);
+          const numberOfHMetricsOffset = hheaOffset + 34;
+          
+          if (numberOfHMetricsOffset + 2 <= data.length) {
+            // Read 16-bit unsigned integer (big-endian)
+            const highByte = data[numberOfHMetricsOffset];
+            const lowByte = data[numberOfHMetricsOffset + 1];
+            const value = (highByte << 8) | lowByte;
+            
+            log(`✓ Current numberOfHMetrics: ${value}`, 'success');
+            document.getElementById('numberOfHMetricsInput').value = value;
+            return;
+          }
+        } catch (e) {
+          log(`Direct parsing failed: ${e.message}, trying PDFKit...`, 'warning');
+        }
+        
+        // Fallback: Try PDFKit parsing (may fail for corrupted fonts)
+        const testDoc = new PDFDocument();
+        testDoc.registerFont('_temp_' + fontName, font.data);
+        
+        try {
+          testDoc.font('_temp_' + fontName);
+          if (testDoc._font && testDoc._font.font && testDoc._font.font._tables) {
+            const hhea = testDoc._font.font._tables.hhea;
+            if (hhea && hhea.numberOfHMetrics !== undefined) {
+              log(`✓ Current numberOfHMetrics: ${hhea.numberOfHMetrics}`, 'success');
+              document.getElementById('numberOfHMetricsInput').value = hhea.numberOfHMetrics;
+              return;
+            }
+          }
+        } catch (e) {
+          log(`PDFKit parsing also failed: ${e.message}`, 'error');
+        }
+        
+        log('Could not read numberOfHMetrics from font', 'error');
+      } catch (err) {
+        log(`Error getting numberOfHMetrics: ${err.message}`, 'error');
+        if (err.stack) log(err.stack, 'error');
+      }
+    }
+
+    function setNumberOfHMetrics() {
+      const fontName = document.getElementById('fontSelect').value;
+      if (!fonts.has(fontName)) {
+        log('Select an uploaded font first', 'error');
+        return;
+      }
+
+      const newValue = parseInt(document.getElementById('numberOfHMetricsInput').value);
+      if (isNaN(newValue) || newValue < 0) {
+        log('Please enter a valid non-negative number', 'error');
+        return;
+      }
+
+      try {
+        const font = fonts.get(fontName);
+        log(`Setting numberOfHMetrics to ${newValue} for: ${fontName}`, 'info');
+        
+        // Edit the font data
+        const modifiedData = editHheaNumberOfHMetrics(font.data, newValue);
+        
+        // Update the font in our storage
+        fonts.set(fontName, { name: fontName, data: modifiedData });
+        
+        log(`✓ numberOfHMetrics updated to ${newValue}`, 'success');
+        log(`Font data updated. You can now test the font again.`, 'info');
+        
+        // Update the select to trigger a refresh
+        updateSelect();
+      } catch (err) {
+        log(`Error setting numberOfHMetrics: ${err.message}`, 'error');
+        if (err.stack) log(err.stack, 'error');
+      }
+    }
+
+    function fixNumberOfHMetrics() {
+      const fontName = document.getElementById('fontSelect').value;
+      if (!fonts.has(fontName)) {
+        log('Select an uploaded font first', 'error');
+        return;
+      }
+
+      try {
+        const font = fonts.get(fontName);
+        log(`Auto-fixing numberOfHMetrics for: ${fontName}`, 'info');
+        
+        // Fix the font data
+        const fixedData = fixHheaNumberOfHMetrics(font.data);
+        
+        // Get the new value to show
+        const verifyDoc = new PDFDocument();
+        verifyDoc.registerFont('_verify_' + Date.now(), fixedData);
+        verifyDoc.font('_verify_' + Date.now());
+        const newValue = verifyDoc._font.font._tables.hhea.numberOfHMetrics;
+        
+        // Update the font in our storage
+        fonts.set(fontName, { name: fontName, data: fixedData });
+        
+        log(`✓ numberOfHMetrics auto-fixed to: ${newValue}`, 'success');
+        document.getElementById('numberOfHMetricsInput').value = newValue;
+        log(`Font data updated. You can now test the font again.`, 'info');
+        
+        // Update the select to trigger a refresh
+        updateSelect();
+      } catch (err) {
+        log(`Error fixing numberOfHMetrics: ${err.message}`, 'error');
+        if (err.stack) log(err.stack, 'error');
+      }
+    }
+
+    // Helper functions for editing hhea table (browser-compatible versions)
+    // Directly parse TTF/OTF file structure to find hhea table without full font parsing
+    function getAllFontTables(data) {
+      if (data.length < 12) {
+        throw new Error('Font file too small');
+      }
+
+      // Read number of tables (offset 4-5, big-endian)
+      const numTables = (data[4] << 8) | data[5];
+      
+      if (numTables < 1 || numTables > 100) {
+        throw new Error('Invalid number of tables in font file');
+      }
+
+      const tables = [];
+      const tableDirStart = 12;
+      
+      for (let i = 0; i < numTables; i++) {
+        const entryOffset = tableDirStart + (i * 16);
+        
+        if (entryOffset + 16 > data.length) {
+          break;
+        }
+
+        // Read table tag (4 bytes, ASCII)
+        const tag = String.fromCharCode(
+          data[entryOffset],
+          data[entryOffset + 1],
+          data[entryOffset + 2],
+          data[entryOffset + 3]
+        );
+
+        // Read table offset and length (4 bytes each, big-endian)
+        const tableOffset = (data[entryOffset + 8] << 24) |
+                           (data[entryOffset + 9] << 16) |
+                           (data[entryOffset + 10] << 8) |
+                           data[entryOffset + 11];
+        
+        const tableLength = (data[entryOffset + 12] << 24) |
+                           (data[entryOffset + 13] << 16) |
+                           (data[entryOffset + 14] << 8) |
+                           data[entryOffset + 15];
+
+        tables.push({
+          tag: tag,
+          offset: tableOffset,
+          length: tableLength
+        });
+      }
+
+      return tables;
+    }
+
+    function findHheaTableOffset(data) {
+      const tables = getAllFontTables(data);
+      
+      for (const table of tables) {
+        if (table.tag === 'hhea') {
+          if (table.offset >= data.length) {
+            throw new Error('hhea table offset is beyond file size');
+          }
+          return table.offset;
+        }
+      }
+
+      throw new Error('hhea table not found in font file');
+    }
+
+    function diagnoseFont() {
+      const fontName = document.getElementById('fontSelect').value;
+      if (!fonts.has(fontName)) {
+        log('Select an uploaded font first', 'error');
+        return;
+      }
+
+      try {
+        const font = fonts.get(fontName);
+        log(`Diagnosing font: ${fontName}`, 'info');
+        log(`Font file size: ${font.data.length} bytes`, 'info');
+        
+        const data = new Uint8Array(font.data);
+        
+        // Check file signature
+        if (data.length < 4) {
+          log('✗ Font file is too small', 'error');
+          return;
+        }
+        
+        const signature = String.fromCharCode(data[0], data[1], data[2], data[3]);
+        log(`File signature: ${signature} (${data[0].toString(16)} ${data[1].toString(16)} ${data[2].toString(16)} ${data[3].toString(16)})`, 'info');
+        
+        // Check for WOFF/WOFF2 files
+        const isWOFF = signature === 'wOFF' || signature === 'WOFF';
+        const isWOFF2 = data.length >= 4 && data[0] === 0x77 && data[1] === 0x4f && data[2] === 0x46 && data[3] === 0x32;
+        
+        if (isWOFF || isWOFF2) {
+          log(`\n⚠ This is a ${isWOFF2 ? 'WOFF2' : 'WOFF'} (Web Open Font Format) file.`, 'warning');
+          log('WOFF files are compressed/encoded versions of TTF/OTF fonts.', 'info');
+          log('Direct binary parsing cannot access font tables in WOFF format.', 'info');
+          log('Attempting to parse using PDFKit/fontkit...', 'info');
+          
+          // Try to parse using PDFKit/fontkit
+          try {
+            const testDoc = new PDFDocument();
+            const tempFontName = '_diagnose_' + Date.now();
+            testDoc.registerFont(tempFontName, font.data);
+            testDoc.font(tempFontName);
+            const fontkitFont = testDoc._font.font;
+            
+            if (fontkitFont && fontkitFont._tables) {
+              log('\n✓ Successfully parsed WOFF file using fontkit', 'success');
+              log('Font tables accessible through fontkit:', 'info');
+              
+              const requiredTables = ['head', 'hhea', 'hmtx', 'maxp', 'post', 'cmap', 'loca', 'glyf'];
+              const foundTables = [];
+              const missingTables = [];
+              
+              for (const [tableName, table] of Object.entries(fontkitFont._tables)) {
+                foundTables.push(tableName);
+                const isRequired = requiredTables.includes(tableName);
+                const status = isRequired ? '✓' : '○';
+                log(`  ${status} ${tableName}`, isRequired ? 'success' : 'info');
+              }
+              
+              for (const required of requiredTables) {
+                if (!foundTables.includes(required)) {
+                  missingTables.push(required);
+                  log(`  ✗ MISSING: ${required}`, 'error');
+                }
+              }
+              
+              if (missingTables.length > 0) {
+                log(`\n✗ Missing ${missingTables.length} required table(s): ${missingTables.join(', ')}`, 'error');
+                log('This WOFF file appears to be corrupted or incomplete.', 'error');
+              } else {
+                log('\n✓ All required tables are present', 'success');
+              }
+              
+              // Check hhea table
+              if (fontkitFont._tables.hhea) {
+                const hhea = fontkitFont._tables.hhea;
+                if (hhea.numberOfHMetrics !== undefined) {
+                  log(`\n✓ hhea table found`, 'success');
+                  log(`Current numberOfHMetrics: ${hhea.numberOfHMetrics}`, 'info');
+                }
+              } else {
+                log('\n✗ hhea table is missing', 'error');
+                log('This is why the font cannot be used. The hhea table is required.', 'error');
+              }
+              
+              // Try to extract TTF data if possible
+              try {
+                if (fontkitFont.stream && typeof fontkitFont.stream === 'function') {
+                  log('\nAttempting to extract TTF data from WOFF...', 'info');
+                  // fontkit might have a way to get raw data
+                  // This is a workaround - we'll need to rebuild the font
+                }
+              } catch (extractErr) {
+                // Ignore extraction errors
+              }
+              
+              log('\n⚠ WOFF File Limitations:', 'warning');
+              log('1. This WOFF file cannot be directly edited (missing/corrupted tables)', 'info');
+              log('2. To fix this font, you need to:', 'info');
+              log('   - Convert the original TTF/OTF to WOFF using a proper tool', 'info');
+              log('   - OR use an online converter to convert WOFF back to TTF', 'info');
+              log('   - OR obtain the original TTF/OTF file', 'info');
+              
+            } else {
+              log('✗ Could not parse WOFF file using fontkit', 'error');
+            }
+          } catch (e) {
+            log(`✗ Error parsing WOFF file: ${e.message}`, 'error');
+            log('\nThis WOFF file appears to be corrupted or incomplete.', 'error');
+            log('The font cannot be used because required tables are missing.', 'error');
+            log('\nSolutions:', 'info');
+            log('1. Try to obtain the original TTF/OTF file instead', 'info');
+            log('2. Use an online WOFF to TTF converter', 'info');
+            log('3. Re-download the font from the original source', 'info');
+          }
+          
+          return;
+        }
+        
+        // TTF/OTF file parsing
+        if (signature !== 'OTTO' && (data[0] !== 0x00 || data[1] !== 0x01 || data[2] !== 0x00 || data[3] !== 0x00)) {
+          log('⚠ Warning: File signature does not match TTF/OTF format', 'warning');
+        }
+        
+        // Get all tables
+        const tables = getAllFontTables(data);
+        log(`Found ${tables.length} tables:`, 'info');
+        
+        const requiredTables = ['head', 'hhea', 'hmtx', 'maxp', 'post', 'cmap', 'loca', 'glyf'];
+        const foundTables = [];
+        const missingTables = [];
+        
+        for (const table of tables) {
+          foundTables.push(table.tag);
+          const isRequired = requiredTables.includes(table.tag);
+          const status = isRequired ? '✓' : '○';
+          log(`  ${status} ${table.tag}: offset=${table.offset}, length=${table.length}`, isRequired ? 'success' : 'info');
+        }
+        
+        for (const required of requiredTables) {
+          if (!foundTables.includes(required)) {
+            missingTables.push(required);
+            log(`  ✗ MISSING: ${required}`, 'error');
+          }
+        }
+        
+        if (missingTables.length > 0) {
+          log(`\n✗ Missing ${missingTables.length} required table(s): ${missingTables.join(', ')}`, 'error');
+          log('This font file is severely corrupted and may not be fixable.', 'error');
+        } else {
+          log('\n✓ All required tables are present', 'success');
+        }
+        
+        // Check if hhea exists
+        if (foundTables.includes('hhea')) {
+          try {
+            const hheaOffset = findHheaTableOffset(data);
+            log(`\nhhea table found at offset: ${hheaOffset}`, 'success');
+            
+            // Try to read numberOfHMetrics
+            const numberOfHMetricsOffset = hheaOffset + 34;
+            if (numberOfHMetricsOffset + 2 <= data.length) {
+              const highByte = data[numberOfHMetricsOffset];
+              const lowByte = data[numberOfHMetricsOffset + 1];
+              const value = (highByte << 8) | lowByte;
+              log(`Current numberOfHMetrics: ${value}`, 'info');
+            }
+          } catch (e) {
+            log(`Error reading hhea table: ${e.message}`, 'error');
+          }
+        }
+        
+      } catch (err) {
+        log(`Error diagnosing font: ${err.message}`, 'error');
+        if (err.stack) log(err.stack, 'error');
+      }
+    }
+
+    function editHheaNumberOfHMetrics(fontData, numberOfHMetrics) {
+      if (typeof numberOfHMetrics !== 'number' || numberOfHMetrics < 0) {
+        throw new Error('numberOfHMetrics must be a non-negative number');
+      }
+
+      const data = new Uint8Array(fontData);
+      
+      try {
+        // Check if hhea table exists
+        let hheaOffset;
+        try {
+          hheaOffset = findHheaTableOffset(data);
+        } catch (e) {
+          throw new Error(`hhea table is missing from font file. This font is severely corrupted and cannot be fixed by editing numberOfHMetrics. ${e.message}`);
+        }
+        
+        // numberOfHMetrics is at offset 34 within the hhea table
+        const numberOfHMetricsOffset = hheaOffset + 34;
+
+        if (numberOfHMetricsOffset + 2 > data.length) {
+          throw new Error('Invalid hhea table offset - font file may be corrupted');
+        }
+
+        // Write the new numberOfHMetrics value (16-bit unsigned integer, big-endian)
+        const newValue = Math.floor(numberOfHMetrics) & 0xFFFF;
+        data[numberOfHMetricsOffset] = (newValue >> 8) & 0xFF; // High byte
+        data[numberOfHMetricsOffset + 1] = newValue & 0xFF; // Low byte
+
+        log(`Modified numberOfHMetrics at offset ${numberOfHMetricsOffset} to ${newValue}`, 'info');
+        return data;
+      } catch (e) {
+        throw new Error(`Failed to edit numberOfHMetrics: ${e.message}`);
+      }
+    }
+
+    function getHmtxTableInfo(data) {
+      // Find hmtx table offset
+      if (data.length < 12) {
+        throw new Error('Font file too small');
+      }
+
+      const numTables = (data[4] << 8) | data[5];
+      const tableDirStart = 12;
+      let hmtxOffset = null;
+      let hmtxLength = null;
+      let maxpNumGlyphs = null;
+      
+      // First, find maxp table to get numGlyphs
+      for (let i = 0; i < numTables; i++) {
+        const entryOffset = tableDirStart + (i * 16);
+        if (entryOffset + 16 > data.length) break;
+        
+        const tag = String.fromCharCode(
+          data[entryOffset],
+          data[entryOffset + 1],
+          data[entryOffset + 2],
+          data[entryOffset + 3]
+        );
+
+        if (tag === 'maxp') {
+          const tableOffset = (data[entryOffset + 8] << 24) |
+                             (data[entryOffset + 9] << 16) |
+                             (data[entryOffset + 10] << 8) |
+                             data[entryOffset + 11];
+          // numGlyphs is at offset 4 in maxp table (version 0.5) or offset 6 (version 1.0)
+          if (tableOffset + 6 < data.length) {
+            maxpNumGlyphs = (data[tableOffset + 4] << 8) | data[tableOffset + 5];
+          }
+        } else if (tag === 'hmtx') {
+          hmtxOffset = (data[entryOffset + 8] << 24) |
+                      (data[entryOffset + 9] << 16) |
+                      (data[entryOffset + 10] << 8) |
+                      data[entryOffset + 11];
+          hmtxLength = (data[entryOffset + 12] << 24) |
+                      (data[entryOffset + 13] << 16) |
+                      (data[entryOffset + 14] << 8) |
+                      data[entryOffset + 15];
+        }
+      }
+
+      return { hmtxOffset, hmtxLength, maxpNumGlyphs };
+    }
+
+    function fixHheaNumberOfHMetrics(fontData) {
+      const data = new Uint8Array(fontData);
+      
+      try {
+        // Try to get number of metrics from hmtx table or maxp table
+        const { hmtxOffset, hmtxLength, maxpNumGlyphs } = getHmtxTableInfo(data);
+        
+        let actualNumberOfMetrics = null;
+        
+        // If we have maxp numGlyphs, use that as a good estimate
+        if (maxpNumGlyphs !== null && maxpNumGlyphs > 0) {
+          actualNumberOfMetrics = maxpNumGlyphs;
+          log(`Using numGlyphs from maxp table: ${maxpNumGlyphs}`, 'info');
+        } else if (hmtxOffset !== null && hmtxLength !== null) {
+          // Each metric entry in hmtx is 4 bytes (advanceWidth: 2, leftSideBearing: 2)
+          // But we can't reliably count them without parsing, so use a safe default
+          // For now, if we can't determine, we'll use a common value
+          log('Could not determine exact metrics count, using maxp numGlyphs or default', 'warning');
+          actualNumberOfMetrics = maxpNumGlyphs || 1000; // Fallback
+        } else {
+          throw new Error('Could not find hmtx or maxp table to determine metrics count');
+        }
+
+        if (actualNumberOfMetrics === null || actualNumberOfMetrics <= 0) {
+          throw new Error('Could not determine valid number of metrics');
+        }
+
+        // Check if hhea table exists before trying to edit
+        try {
+          findHheaTableOffset(data);
+        } catch (e) {
+          throw new Error(`hhea table is missing from font file. Cannot fix numberOfHMetrics. ${e.message}`);
+        }
+
+        return editHheaNumberOfHMetrics(data, actualNumberOfMetrics);
+      } catch (e) {
+        throw new Error(`Failed to fix numberOfHMetrics: ${e.message}`);
       }
     }
 
