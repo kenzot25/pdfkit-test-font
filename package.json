@@ -67,7 +67,8 @@
     "prettier": "prettier lib tests docs",
     "test": "jest",
     "test:visual": "jest visual/",
-    "test:unit": "jest unit/"
+    "test:unit": "jest unit/",
+    "vercel-build": "npm run build"
   },
   "main": "js/pdfkit.js",
   "module": "js/pdfkit.es.js",

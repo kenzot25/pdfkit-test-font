@@ -1,0 +1,11 @@
+node_modules
+.git
+*.log
+.DS_Store
+examples
+tests
+docs
+lib
+rollup.config.js
+.eslintrc.js
+

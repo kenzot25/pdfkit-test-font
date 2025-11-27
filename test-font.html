@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>PDFKit Font Tester</title>
+  <style>
+    body { font-family: Arial; padding: 20px; max-width: 1200px; margin: 0 auto; }
+    .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+    input[type="file"] { margin: 10px 0; }
+    select, input, textarea { padding: 5px; margin: 5px; }
+    button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    #log { background: #1e1e1e; color: #d4d4d4; padding: 10px; height: 500px; overflow-y: auto; font-family: monospace; font-size: 12px; }
+    .error { color: #e57373; }
+    .success { color: #81c784; }
+    .info { color: #90caf9; }
+    iframe { width: 100%; height: 600px; border: 1px solid #ddd; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>PDFKit Font Tester</h1>
+  
+  <div class="section">
+    <h3>Upload Font</h3>
+    <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2,.ttc,.dfont">
+    <div id="fontList"></div>
+  </div>
+
+  <div class="section">
+    <h3>Test</h3>
+    <select id="fontSelect">
+      <option value="Helvetica">Helvetica</option>
+    </select>
+    <input type="number" id="fontSize" value="25" placeholder="Size">
+    <textarea id="testText" placeholder="Test text" rows="3" style="width: 300px;">Hello World! Test font rendering.</textarea>
+    <br>
+    <button onclick="generatePDF()">Generate PDF</button>
+    <button onclick="testMetrics()">Test Metrics</button>
+  </div>
+
+  <div class="section">
+    <h3>Log</h3>
+    <div id="log"></div>
+    <button onclick="clearLog()">Clear</button>
+  </div>
+
+  <div class="section">
+    <h3>Preview</h3>
+    <iframe id="preview"></iframe>
+  </div>
+
+  <script>
+    // blob-stream implementation for browser (Node.js stream compatible)
+    function blobStream() {
+      const chunks = [];
+      const events = {};
+      let ended = false;
+      
+      const stream = {
+        write: function(chunk) {
+          if (ended) return false;
+          if (chunk instanceof Uint8Array) {
+            chunks.push(chunk);
+          } else if (chunk instanceof ArrayBuffer) {
+            chunks.push(new Uint8Array(chunk));
+          } else if (Buffer && Buffer.isBuffer && Buffer.isBuffer(chunk)) {
+            chunks.push(new Uint8Array(chunk));
+          } else if (chunk && chunk.length) {
+            chunks.push(chunk);
+          }
+          return true;
+        },
+        end: function(chunk) {
+          if (ended) return;
+          if (chunk) this.write(chunk);
+          ended = true;
+          
+          // Create blob and trigger finish event
+          setTimeout(() => {
+            try {
+              const blob = new Blob(chunks, { type: 'application/pdf' });
+              stream._blob = blob;
+              // Trigger finish event
+              if (events.finish) {
+                events.finish.forEach(cb => {
+                  try {
+                    cb();
+                  } catch (e) {
+                    console.error('Error in finish callback:', e);
+                  }
+                });
+              }
+            } catch (e) {
+              console.error('Error creating blob:', e);
+              if (events.error) {
+                events.error.forEach(cb => cb(e));
+              }
+            }
+          }, 0);
+        },
+        on: function(event, callback) {
+          if (!events[event]) events[event] = [];
+          events[event].push(callback);
+        },
+        once: function(event, callback) {
+          const onceWrapper = function() {
+            callback.apply(this, arguments);
+            stream.removeListener(event, onceWrapper);
+          };
+          stream.on(event, onceWrapper);
+        },
+        removeListener: function(event, callback) {
+          if (events[event]) {
+            events[event] = events[event].filter(cb => cb !== callback);
+          }
+        },
+        emit: function(event) {
+          if (events[event]) {
+            const args = Array.prototype.slice.call(arguments, 1);
+            events[event].forEach(cb => {
+              try {
+                cb.apply(this, args);
+              } catch (e) {
+                console.error('Error in event callback:', e);
+              }
+            });
+          }
+        },
+        toBlobURL: function(type) {
+          const blob = this._blob || new Blob(chunks, { type: type || 'application/pdf' });
+          return URL.createObjectURL(blob);
+        }
+      };
+      return stream;
+    }
+
+    // Load PDFKit
+    function loadPDFKit() {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = './js/pdfkit.standalone.js';
+        script.onload = resolve;
+        script.onerror = () => {
+          const cdnScript = document.createElement('script');
+          cdnScript.src = 'https://unpkg.com/pdfkit@0.13.0/js/pdfkit.standalone.min.js';
+          cdnScript.onload = resolve;
+          cdnScript.onerror = () => reject(new Error('PDFKit not found. Run: yarn build'));
+          document.head.appendChild(cdnScript);
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    const fonts = new Map();
+    
+    function log(msg, type = 'info') {
+      const logEl = document.getElementById('log');
+      const time = new Date().toLocaleTimeString();
+      logEl.innerHTML += `<div class="${type}">[${time}] ${msg}</div>`;
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(`[${type}]`, msg);
+    }
+
+    function clearLog() {
+      document.getElementById('log').innerHTML = '';
+    }
+
+    document.getElementById('fontInput').addEventListener('change', async (e) => {
+      for (let file of e.target.files) {
+        try {
+          const data = new Uint8Array(await file.arrayBuffer());
+          const name = file.name.replace(/\.[^/.]+$/, '');
+          fonts.set(name, { name, data });
+          log(`Loaded: ${name}`, 'success');
+          updateSelect();
+        } catch (err) {
+          log(`Error: ${err.message}`, 'error');
+        }
+      }
+    });
+
+    function updateSelect() {
+      const select = document.getElementById('fontSelect');
+      const current = select.value;
+      select.innerHTML = '<option value="Helvetica">Helvetica</option>';
+      fonts.forEach((f, name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        select.appendChild(opt);
+      });
+      select.value = current;
+    }
+
+    function generatePDF() {
+      try {
+        if (typeof PDFDocument === 'undefined') {
+          log('PDFKit not loaded yet. Please wait...', 'error');
+          return;
+        }
+        
+        if (typeof blobStream === 'undefined') {
+          log('blobStream not available', 'error');
+          return;
+        }
+
+        const doc = new PDFDocument();
+        const stream = doc.pipe(blobStream());
+        const fontName = document.getElementById('fontSelect').value;
+        const fontSize = parseInt(document.getElementById('fontSize').value);
+        const text = document.getElementById('testText').value;
+
+        if (fonts.has(fontName)) {
+          try {
+            const fontData = fonts.get(fontName);
+            log(`Registering font: ${fontName} (${fontData.data.length} bytes)...`, 'info');
+            doc.registerFont(fontName, fontData.data);
+            log(`Font registered successfully`, 'success');
+            
+            log(`Applying font: ${fontName}...`, 'info');
+            doc.font(fontName);
+            log(`Font applied: ${fontName}`, 'success');
+          } catch (err) {
+            log(`✗ Font registration/application error: ${err.message}`, 'error');
+            if (err.stack) {
+              const stackLines = err.stack.split('\n').slice(0, 5);
+              stackLines.forEach(line => log(`  ${line.trim()}`, 'error'));
+            }
+            log(`Falling back to Helvetica`, 'warning');
+            doc.font('Helvetica');
+          }
+        } else {
+          doc.font(fontName);
+        }
+
+        doc.fontSize(fontSize);
+        doc.text('Font Test', 100, 100);
+        doc.text(`Font: ${fontName}`, 100, 130);
+        doc.text(text, 100, 160);
+
+        try {
+          const width = doc.widthOfString('Test');
+          doc.text(`Width of "Test": ${width.toFixed(2)}pt`, 100, 220);
+          log(`Metrics OK: ${width.toFixed(2)}pt`, 'success');
+        } catch (err) {
+          log(`Metrics error: ${err.message}`, 'error');
+        }
+
+        // Set up finish handler before ending
+        stream.on('finish', () => {
+          try {
+            const url = stream.toBlobURL('application/pdf');
+            const preview = document.getElementById('preview');
+            // Revoke old URL if exists
+            if (preview.src && preview.src.startsWith('blob:')) {
+              URL.revokeObjectURL(preview.src);
+            }
+            preview.src = url;
+            log('PDF generated and preview updated', 'success');
+          } catch (e) {
+            log(`Error creating preview: ${e.message}`, 'error');
+          }
+        });
+        
+        stream.on('error', (err) => {
+          log(`Stream error: ${err.message}`, 'error');
+        });
+        
+        doc.end();
+      } catch (err) {
+        log(`Error: ${err.message}`, 'error');
+        if (err.stack) log(err.stack, 'error');
+      }
+    }
+
+    function testMetrics() {
+      if (typeof PDFDocument === 'undefined' || typeof blobStream === 'undefined') {
+        log('PDFKit not loaded yet. Please wait...', 'error');
+        return;
+      }
+
+      const fontName = document.getElementById('fontSelect').value;
+      if (!fonts.has(fontName)) {
+        log('Select an uploaded font', 'error');
+        return;
+      }
+
+      try {
+        const doc = new PDFDocument();
+        const stream = doc.pipe(blobStream());
+        const font = fonts.get(fontName);
+
+        log(`Testing font metrics for: ${fontName}`, 'info');
+        log(`Font data size: ${font.data.length} bytes`, 'info');
+
+        try {
+          log(`Step 1: Registering font...`, 'info');
+          doc.registerFont(fontName, font.data);
+          log(`✓ Font registered`, 'success');
+        } catch (err) {
+          log(`✗ Registration error: ${err.message}`, 'error');
+          if (err.stack) {
+            const stackLines = err.stack.split('\n').slice(0, 8);
+            stackLines.forEach(line => log(`  ${line.trim()}`, 'error'));
+          }
+          throw err;
+        }
+
+        try {
+          log(`Step 2: Applying font...`, 'info');
+          
+          // Pre-check: Try to apply font in a test document to get detailed error
+          try {
+            log(`Pre-checking font...`, 'info');
+            const testDoc = new PDFDocument();
+            testDoc.registerFont('_test_' + fontName, font.data);
+            testDoc.font('_test_' + fontName);
+            log(`✓ Pre-check passed`, 'success');
+          } catch (preErr) {
+            log(`Pre-check error: ${preErr.message}`, 'info');
+            
+            // Extract diagnostic information from error message
+            const errMsg = preErr.message;
+            if (errMsg.includes('table')) {
+              const tableMatch = errMsg.match(/table[:\s]+([^\s,\.]+)/i);
+              if (tableMatch) {
+                log(`✗ Missing/corrupted table identified: ${tableMatch[1]}`, 'error');
+              }
+            }
+            if (errMsg.includes('hmtx')) {
+              log(`✗ hmtx (horizontal metrics) table issue detected`, 'error');
+              log(`This table contains glyph advance widths and is required`, 'error');
+            }
+            if (errMsg.includes('metrics')) {
+              log(`✗ Font metrics reading error detected`, 'error');
+            }
+          }
+          
+          doc.font(fontName);
+          doc.fontSize(25);
+          log(`✓ Font applied`, 'success');
+        } catch (err) {
+          log(`✗ Font application error: ${err.message}`, 'error');
+          
+          // Extract detailed diagnostic information from error message
+          const errMsg = err.message;
+          
+          if (errMsg.includes('table')) {
+            const tableMatch = errMsg.match(/table[:\s]+([^\s,\.]+)/i);
+            if (tableMatch) {
+              log(`✗ DIAGNOSIS: Missing or corrupted font table: ${tableMatch[1]}`, 'error');
+            }
+          }
+          
+          if (errMsg.includes('hmtx') || errMsg.includes('horizontal metrics')) {
+            log(`✗ DIAGNOSIS: hmtx (horizontal metrics) table issue`, 'error');
+            log(`  This table contains glyph advance widths and is critical for font rendering`, 'error');
+            log(`  Possible causes: corrupted font file, incomplete font, or unsupported format`, 'error');
+          }
+          
+          if (errMsg.includes('metrics')) {
+            log(`✗ DIAGNOSIS: Font metrics reading error`, 'error');
+            log(`  The font file may be missing required metric tables`, 'error');
+          }
+          
+          if (errMsg.includes('corrupted') || errMsg.includes('incomplete')) {
+            log(`✗ DIAGNOSIS: Font file appears to be corrupted or incomplete`, 'error');
+            log(`  Try re-downloading or re-exporting the font file`, 'error');
+          }
+          
+          // Show relevant stack trace lines
+          if (err.stack) {
+            log(`Stack trace (relevant lines):`, 'error');
+            const stackLines = err.stack.split('\n');
+            stackLines.forEach(line => {
+              if (line.includes('_getTableMetrics') || 
+                  line.includes('_getMetrics') || 
+                  line.includes('advanceWidth') ||
+                  line.includes('EmbeddedFont') ||
+                  line.includes('PDFFontFactory')) {
+                log(`  → ${line.trim()}`, 'error');
+              }
+            });
+          }
+          
+          throw err;
+        }
+
+        try {
+          log(`Step 3: Testing widthOfString...`, 'info');
+          const width = doc.widthOfString('Hello');
+          log(`✓ Width: ${width.toFixed(2)}pt`, 'success');
+        } catch (err) {
+          log(`✗ widthOfString error: ${err.message}`, 'error');
+          throw err;
+        }
+
+        if (doc._font && doc._font.font) {
+          log(`Step 4: Accessing font properties...`, 'info');
+          try {
+            const upem = doc._font.font.unitsPerEm;
+            log(`✓ unitsPerEm: ${upem}`, 'success');
+            
+            try {
+              const ascent = doc._font.font.ascent;
+              const descent = doc._font.font.descent;
+              log(`✓ ascent: ${ascent}, descent: ${descent}`, 'success');
+            } catch (e) {
+              log(`⚠ Could not read ascent/descent: ${e.message}`, 'warning');
+            }
+          } catch (e) {
+            log(`✗ Error accessing font properties: ${e.message}`, 'error');
+            log(`This indicates a font metrics table reading issue`, 'error');
+          }
+        } else {
+          log(`⚠ Font object not available for inspection`, 'warning');
+        }
+
+        doc.text('Metrics test', 100, 100);
+        
+        // Set up finish handler before ending
+        stream.on('finish', () => {
+          try {
+            const url = stream.toBlobURL('application/pdf');
+            const preview = document.getElementById('preview');
+            // Revoke old URL if exists
+            if (preview.src && preview.src.startsWith('blob:')) {
+              URL.revokeObjectURL(preview.src);
+            }
+            preview.src = url;
+            log('✓ PDF generated and preview updated', 'success');
+          } catch (e) {
+            log(`Error creating preview: ${e.message}`, 'error');
+          }
+        });
+        
+        stream.on('error', (err) => {
+          log(`Stream error: ${err.message}`, 'error');
+        });
+        
+        doc.end();
+      } catch (err) {
+        log(`✗ Metrics test failed: ${err.message}`, 'error');
+        if (err.stack) {
+          log(`Full stack trace:`, 'error');
+          err.stack.split('\n').forEach(line => log(`  ${line.trim()}`, 'error'));
+        }
+      }
+    }
+
+    // Initialize
+    loadPDFKit().then(() => {
+      log('PDFKit loaded. Ready to test fonts.', 'success');
+    }).catch(err => {
+      log(`Error: ${err.message}`, 'error');
+    });
+  </script>
+</body>
+</html>
+
